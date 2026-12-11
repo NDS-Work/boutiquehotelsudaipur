@@ -52,6 +52,11 @@ function _getVenueSqliteDb(): ?PDO {
             _initSqliteFromDump($pdo);
         }
 
+        $collectionLinkColumns = $pdo->query('PRAGMA table_info(link_collection_hotel)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array('sort_order', $collectionLinkColumns, true)) {
+            $pdo->exec('ALTER TABLE link_collection_hotel ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0');
+        }
+
         $pdo->query('SELECT 1 FROM link_hotels LIMIT 1');
         return $pdo;
     } catch (Throwable $e) {

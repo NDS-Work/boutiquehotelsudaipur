@@ -71,6 +71,16 @@ function adminAttractionOptions(): array {
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
+function adminCollectionOptions(): array {
+    $db = _getVenueSqliteDb();
+    if (!$db) {
+        return [];
+    }
+
+    $stmt = $db->query('SELECT id, collection_name FROM link_collection ORDER BY collection_name');
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 function adminVenueDefaults(): array {
     return [
         'id' => null,
@@ -108,6 +118,8 @@ function adminVenueDefaults(): array {
         'venue_types' => [],
         'selected_amenity_ids' => [],
         'selected_attraction_ids' => [],
+        'selected_collection_ids' => [],
+        'collection_positions' => [],
         'custom_amenities' => '',
         'amenities' => '',
         'offers' => '',
@@ -304,6 +316,15 @@ function adminLoadVenueFormData(string $slug): ?array {
     $selectedAttractionIdsStmt->execute([(int) $row['id']]);
     $selectedAttractionIds = array_map('intval', $selectedAttractionIdsStmt->fetchAll(PDO::FETCH_COLUMN));
 
+    $selectedCollectionsStmt = $db->prepare('SELECT collection_id, sort_order FROM link_collection_hotel WHERE hotel_id = ? ORDER BY sort_order, id');
+    $selectedCollectionsStmt->execute([(int) $row['id']]);
+    $collectionPositions = [];
+    foreach ($selectedCollectionsStmt->fetchAll() as $collectionLink) {
+        $collectionId = (int) $collectionLink['collection_id'];
+        $collectionPositions[$collectionId] = (int) $collectionLink['sort_order'];
+    }
+    $selectedCollectionIds = array_map('intval', array_keys($collectionPositions));
+
     $selectedAmenityNames = [];
     if (!empty($selectedAmenityIds)) {
         $placeholders = implode(',', array_fill(0, count($selectedAmenityIds), '?'));
@@ -371,6 +392,8 @@ function adminLoadVenueFormData(string $slug): ?array {
         'venue_types' => $venueTypeIds,
         'selected_amenity_ids' => $selectedAmenityIds,
         'selected_attraction_ids' => $selectedAttractionIds,
+        'selected_collection_ids' => $selectedCollectionIds,
+        'collection_positions' => $collectionPositions,
         'custom_amenities' => implode("\n", array_map('strval', $customAmenityLines)),
         'amenities' => implode("\n", array_map('strval', $amenities)),
         'offers' => implode("\n", array_map('strval', $offers)),
@@ -454,6 +477,30 @@ function adminSaveVenue(array $post, array $files, ?int $existingId = null): arr
         $selectedAttractionIds = [];
         if (is_array($rawAttractionInput)) {
             $selectedAttractionIds = array_values(array_filter(array_map('intval', $rawAttractionInput), static fn($id) => $id > 0));
+        }
+
+        $collectionOptions = adminCollectionOptions();
+        $validCollectionIds = array_fill_keys(array_map('intval', array_column($collectionOptions, 'id')), true);
+        $rawCollectionInput = $post['collections'] ?? [];
+        $selectedCollectionIds = [];
+        if (is_array($rawCollectionInput)) {
+            foreach (array_map('intval', $rawCollectionInput) as $collectionId) {
+                if ($collectionId > 0 && isset($validCollectionIds[$collectionId])) {
+                    $selectedCollectionIds[] = $collectionId;
+                }
+            }
+        }
+        $selectedCollectionIds = array_values(array_unique($selectedCollectionIds));
+        $rawCollectionPositions = $post['collection_positions'] ?? [];
+        $collectionPositions = [];
+        if (is_array($rawCollectionPositions)) {
+            foreach ($rawCollectionPositions as $collectionId => $position) {
+                $collectionId = (int) $collectionId;
+                if (!isset($validCollectionIds[$collectionId]) || !in_array($collectionId, $selectedCollectionIds, true)) {
+                    continue;
+                }
+                $collectionPositions[$collectionId] = max(0, (int) $position);
+            }
         }
 
         $customAmenities = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($post['custom_amenities'] ?? '')))));
@@ -546,6 +593,7 @@ function adminSaveVenue(array $post, array $files, ?int $existingId = null): arr
         $db->prepare('DELETE FROM link_hotel_room_rates WHERE hotel_id = ?')->execute([$hotelId]);
         $db->prepare('DELETE FROM link_hotel_amenities WHERE hotel_id = ?')->execute([$hotelId]);
         $db->prepare('DELETE FROM link_attraction_hotel WHERE hotel_id = ?')->execute([$hotelId]);
+        $db->prepare('DELETE FROM link_collection_hotel WHERE hotel_id = ?')->execute([$hotelId]);
 
         $imageEntries = _adminParseImageEntries((string) ($post['image_entries'] ?? ''));
         $storedImages = [];
@@ -629,6 +677,11 @@ function adminSaveVenue(array $post, array $files, ?int $existingId = null): arr
         $attractionStmt = $db->prepare('INSERT OR IGNORE INTO link_attraction_hotel (hotel_id, attraction_id) VALUES (?, ?)');
         foreach ($selectedAttractionIds as $attractionId) {
             $attractionStmt->execute([$hotelId, $attractionId]);
+        }
+
+        $collectionStmt = $db->prepare('INSERT INTO link_collection_hotel (collection_id, hotel_id, sort_order) VALUES (?, ?, ?)');
+        foreach ($selectedCollectionIds as $collectionId) {
+            $collectionStmt->execute([$collectionId, $hotelId, $collectionPositions[$collectionId] ?? 0]);
         }
 
         $offerStmt = $db->prepare('INSERT INTO link_hotel_offers (hotel_id, position_in_hotel, offer_text) VALUES (?, ?, ?)');

@@ -256,6 +256,33 @@ $venueTypes = adminVenueTypeOptions();
     </div>
 </div>
 
+<div class="card">
+    <div class="card-title">Collections</div>
+    <?php $collectionOptions = adminCollectionOptions(); ?>
+    <?php $selectedCollectionIds = array_map('intval', $formData['selected_collection_ids'] ?? []); ?>
+    <?php $collectionPositions = $formData['collection_positions'] ?? []; ?>
+    <?php if (empty($collectionOptions)): ?>
+    <div class="form-hint">No collections have been created yet.</div>
+    <?php else: ?>
+    <div style="border:1px solid var(--border); background:var(--bg); max-height:260px; overflow-y:auto; padding:10px; border-radius:6px;">
+        <?php foreach ($collectionOptions as $collection): ?>
+        <?php $collectionId = (int) $collection['id']; ?>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <label class="checkbox-label" style="display:flex;align-items:center;gap:10px;flex:1;margin:0;">
+                <input type="checkbox" name="collections[]" value="<?php echo $collectionId; ?>" <?php echo in_array($collectionId, $selectedCollectionIds, true) ? 'checked' : ''; ?>>
+                <?php echo htmlspecialchars($collection['collection_name']); ?>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+                Order
+                <input type="number" name="collection_positions[<?php echo $collectionId; ?>]" min="0" step="1" value="<?php echo (int) ($collectionPositions[$collectionId] ?? 0); ?>" style="width:76px;">
+            </label>
+        </div>
+        <?php endforeach; ?>
+    </div>
+    <div class="form-hint">Use 1 for the first position in a collection. Leave 0 for the normal listing order. This order applies only within that collection.</div>
+    <?php endif; ?>
+</div>
+
 <style>
 .rate-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 12px; }
 .rate-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }

@@ -131,12 +131,20 @@ if ($attractionId > 0 && $_amenityDb) {
 }
 
 // Narrow by collection
+$collectionSortOrderByHotelId = [];
 if ($collectionId > 0 && $_amenityDb) {
     $stmt = $_amenityDb->prepare(
-        'SELECT DISTINCT hotel_id FROM link_collection_hotel WHERE collection_id = ?'
+        'SELECT hotel_id, MIN(sort_order) AS sort_order
+           FROM link_collection_hotel
+          WHERE collection_id = ?
+          GROUP BY hotel_id'
     );
     $stmt->execute([$collectionId]);
-    $hotelIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    $collectionLinks = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $hotelIds = array_column($collectionLinks, 'hotel_id');
+    foreach ($collectionLinks as $collectionLink) {
+        $collectionSortOrderByHotelId[(int) $collectionLink['hotel_id']] = (int) $collectionLink['sort_order'];
+    }
     $allFilteredVenues = !empty($hotelIds)
         ? array_filter($allFilteredVenues, static fn($v) => in_array($v['id'], $hotelIds, false))
         : [];
@@ -157,8 +165,25 @@ if ($occasionId > 0 && $_amenityDb) {
 // Re-index after array_filter calls
 $allFilteredVenues = array_values($allFilteredVenues);
 
-// Featured first
-usort($allFilteredVenues, fn($a, $b) => (int) $b['highlighted'] - (int) $a['highlighted']);
+if ($collectionId > 0) {
+    usort($allFilteredVenues, static function ($a, $b) use ($collectionSortOrderByHotelId) {
+        $aOrder = $collectionSortOrderByHotelId[(int) $a['id']] ?? 0;
+        $bOrder = $collectionSortOrderByHotelId[(int) $b['id']] ?? 0;
+        if ($aOrder !== $bOrder) {
+            if ($aOrder === 0) {
+                return 1;
+            }
+            if ($bOrder === 0) {
+                return -1;
+            }
+            return $aOrder <=> $bOrder;
+        }
+        return (int) $b['highlighted'] - (int) $a['highlighted'];
+    });
+} else {
+    // Featured first
+    usort($allFilteredVenues, fn($a, $b) => (int) $b['highlighted'] - (int) $a['highlighted']);
+}
 
 // ── Pagination ─────────────────────────────────────────────────
 $perPage       = 9;
