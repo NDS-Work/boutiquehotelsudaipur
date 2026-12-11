@@ -18,6 +18,14 @@ h2 {
   font-family: "Cinzel", serif !important;
   font-weight: 400 !important;
 }
+ul.pagination {
+    --bs-pagination-color: #4b1111;
+    --bs-pagination-active-bg: #4b1111;
+    --bs-pagination-hover-color: #4b1111;
+    --bs-pagination-active-border-color: #4b1111;
+    --bs-pagination-focus-color: #4b1111;
+    --bs-pagination-focus-box-shadow: none;
+}
 
 h3 {
   font-family: "Lato", sans-serif !important;

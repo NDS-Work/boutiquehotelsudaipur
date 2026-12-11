@@ -11,7 +11,7 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = trim($_POST['username'] ?? '');
     $pass = trim($_POST['password'] ?? '');
-    if ($user === 'admin' && $pass === 'boutique@nds') {
+    if ($user === 'admin' && $pass === 'rchmuQh,)dQP') {
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         header('Location: /admin/index.php');
