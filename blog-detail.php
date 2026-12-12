@@ -32,7 +32,7 @@ $sidebarHotels = function_exists('getFeaturedVenues') ? getFeaturedVenues(5) : [
 $metaTitle = !empty($post['meta_title']) ? $post['meta_title'] : ($post['title'] . ' | Boutique Hotels in Udaipur');
 $metaDescription = !empty($post['meta_description']) ? $post['meta_description'] : $post['excerpt'];
 $canonicalUrl = !empty($post['canonical_url']) ? $post['canonical_url'] : ('https://boutiquehotelsudaipur.com/blog/' . urlencode($post['slug']));
-$ogImage = !empty($post['og_image']) ? $post['og_image'] : ($post['featured_image'] ?: 'https://boutiquehotelsudaipur.com/assets/footer-image/lake-pichola.webp');
+$ogImage = !empty($post['og_image']) ? $post['og_image'] : ($post['featured_image'] ?: 'https://boutiquehotelsudaipur.com' . defaultBlogBannerUrl());
 
 // Schema.org Graph
 $schemaGraph = [

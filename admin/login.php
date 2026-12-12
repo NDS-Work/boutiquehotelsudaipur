@@ -1,23 +1,33 @@
 <?php
 require_once __DIR__ . '/auth.php';
 
+$returnToOAuth = (($_GET['return'] ?? $_POST['return'] ?? '') === 'oauth');
+
 if (isLoggedIn()) {
-    header('Location: /admin/index.php');
+    header('Location: ' . ($returnToOAuth ? '/oauth/authorize' : '/admin/index.php'));
     exit;
 }
-// ADMIN_USER: 'admin';
 
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $user = trim($_POST['username'] ?? '');
-    $pass = trim($_POST['password'] ?? '');
-    if ($user === 'admin' && $pass === 'rchmuQh,)dQP') {
-        $_SESSION['admin_logged_in'] = true;
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        header('Location: /admin/index.php');
-        exit;
+    $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+    if ($sessionToken === '' || !hash_equals($sessionToken, (string) ($_POST['csrf_token'] ?? ''))) {
+        http_response_code(400);
+        $error = 'Your login form expired. Reload and try again.';
+    } else {
+        $user = trim((string) ($_POST['username'] ?? ''));
+        $pass = (string) ($_POST['password'] ?? '');
+        if (ADMIN_USER !== '' && ADMIN_PASS !== ''
+            && hash_equals(ADMIN_USER, $user)
+            && hash_equals(ADMIN_PASS, $pass)) {
+            session_regenerate_id(true);
+            $_SESSION['admin_logged_in'] = true;
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            header('Location: ' . ($returnToOAuth ? '/oauth/authorize' : '/admin/index.php'));
+            exit;
+        }
+        $error = 'Invalid username or password.';
     }
-    $error = 'Invalid username or password.';
 }
 ?>
 <!DOCTYPE html>
@@ -89,11 +99,15 @@ button:hover { background: #000; color: #9ebffe; }
     <div class="error"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
     <form method="POST">
+        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken()); ?>">
+        <?php if ($returnToOAuth): ?>
+        <input type="hidden" name="return" value="oauth">
+        <?php endif; ?>
         <label>Username</label>
-        <input type="text" name="username" autofocus autocomplete="off">
+        <input type="text" name="username" autofocus autocomplete="username" required>
         <label>Password</label>
-        <input type="password" name="password">
-        <button type="submit">Sign In →</button>
+        <input type="password" name="password" autocomplete="current-password" required>
+        <button type="submit">Sign In</button>
     </form>
 </div>
 </body>

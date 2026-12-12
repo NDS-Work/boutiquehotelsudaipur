@@ -7,8 +7,17 @@ if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
     require_once __DIR__ . '/../vendor/autoload.php';
     Dotenv\Dotenv::createImmutable(__DIR__ . '/../data/..')->load();
 }
-define('ADMIN_USER', getenv('ADMIN_USER'));
-define('ADMIN_PASS', getenv('ADMIN_PASS'));
+function adminEnvironmentValue(string $name): string {
+    $value = getenv($name);
+    if ($value !== false && $value !== '') {
+        return $value;
+    }
+
+    return (string) ($_ENV[$name] ?? $_SERVER[$name] ?? '');
+}
+
+define('ADMIN_USER', adminEnvironmentValue('ADMIN_USER'));
+define('ADMIN_PASS', adminEnvironmentValue('ADMIN_PASS'));
 
 function isLoggedIn(): bool {
     return isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true;

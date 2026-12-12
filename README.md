@@ -201,3 +201,18 @@ http://localhost:3000/import-new-sql.php?run=1
 ```
 
 After successful import, delete `import-new-sql.php` from production.
+
+## Site MCP server
+
+The site MCP endpoint is `https://boutiquehotelsudaipur.com/mcp`. It uses the existing SQLite database and admin login; it is not a WordPress integration.
+
+Before deploying:
+
+- Use PHP 8.1 or newer with `pdo_sqlite`, `curl`, `fileinfo`, `dom`, and `mbstring`, plus Apache `mod_rewrite`.
+- Set `ADMIN_USER` and `ADMIN_PASS` in the hosting environment or the untracked project `.env` file. The OAuth approval page uses these credentials; without them, admin sign-in fails closed.
+- Keep HTTPS enabled. If the canonical domain changes, set `MCP_BASE_URL` to its HTTPS origin.
+- Ensure PHP can write to the SQLite data directory, `assets/uploads/blogs/mcp`, `assets/uploads/venues/mcp`, and its system temporary directory. Chunk uploads use a private temporary directory outside the web root.
+
+The server exposes read-only tools for venues, locations, collections, attractions, amenities, blog posts, and blog categories. Write, publish, and image-upload permissions are separate OAuth scopes. New blog posts default to drafts; image uploads accept validated JPEG, PNG, WebP, or GIF files up to 8 MB.
+
+Blog posts without a featured image use `assets/uploads/blogs/default-blog-banner.png`; a featured image provided by MCP or selected in admin takes precedence.

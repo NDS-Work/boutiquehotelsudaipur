@@ -7,7 +7,13 @@ function _sqlPath(): string {
 }
 
 function _dbPath(): string {
-    return __DIR__ . '/new.sqlite.db';
+    $configuredPath = getenv('HOTEL_SQLITE_DB_PATH');
+    if ($configuredPath === false || $configuredPath === '') {
+        $configuredPath = $_ENV['HOTEL_SQLITE_DB_PATH'] ?? $_SERVER['HOTEL_SQLITE_DB_PATH'] ?? false;
+    }
+    return $configuredPath !== false && $configuredPath !== ''
+        ? $configuredPath
+        : __DIR__ . '/new.sqlite.db';
 }
 
 function _initSqliteFromDump(PDO $db): void {

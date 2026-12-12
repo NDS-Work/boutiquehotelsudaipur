@@ -8,9 +8,18 @@ RewriteRule ^Top-5-Boutique-Hotels-in-Udaipur-for-Couples-and-Luxury-Travelers/?
 Options -Indexes
 RewriteEngine On
 
+<FilesMatch "^\.env(?:\.|$)">
+    Require all denied
+</FilesMatch>
+
 # ─────────────────────────────────────────────────────────────
 # 0a. Explicit Blog Routes (Prioritized before directory checks)
 # ─────────────────────────────────────────────────────────────
+RewriteRule ^mcp/?$ mcp.php [L,QSA]
+RewriteRule ^oauth/(register|token|authorize|revoke)/?$ mcp.php?mcp_route=oauth_$1 [L,QSA]
+RewriteRule ^\.well-known/oauth-protected-resource(?:/mcp)?/?$ mcp.php?mcp_route=protected_resource [L,QSA]
+RewriteRule ^\.well-known/oauth-authorization-server/?$ mcp.php?mcp_route=authorization_server [L,QSA]
+
 RewriteRule ^blogs/category/([^/]+)/?$  blog-category.php?slug=$1 [L,QSA]
 RewriteRule ^blogs/?$                   blogs.php [L,QSA]
 RewriteRule ^blog/([^/]+)/?$            blog-detail.php?slug=$1 [L,QSA]

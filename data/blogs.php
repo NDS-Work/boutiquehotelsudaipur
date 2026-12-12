@@ -10,7 +10,7 @@ function _getBlogDb(): PDO {
         return $blogPdo;
     }
 
-    $dbPath = __DIR__ . '/new.sqlite.db';
+    $dbPath = _dbPath();
     $blogPdo = new PDO('sqlite:' . $dbPath);
     $blogPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $blogPdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -75,6 +75,21 @@ function _ensureBlogTablesExist(PDO $db): void {
     ");
 
     $checked = true;
+}
+
+function defaultBlogBannerUrl(): string {
+    return '/assets/uploads/blogs/default-blog-banner.png';
+}
+
+function _withDefaultBlogBanner(array $blog): array {
+    if (empty($blog['featured_image'])) {
+        $blog['featured_image'] = defaultBlogBannerUrl();
+    }
+    return $blog;
+}
+
+function _withDefaultBlogBanners(array $blogs): array {
+    return array_map('_withDefaultBlogBanner', $blogs);
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -245,7 +260,7 @@ function getAllBlogs(
     $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
     $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return _withDefaultBlogBanners($stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
 function countBlogs(bool $onlyPublished = true, ?int $categoryId = null, ?string $search = null): int {
@@ -283,7 +298,7 @@ function getBlogById(int $id): ?array {
     ");
     $stmt->execute([':id' => $id]);
     $blog = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $blog ?: null;
+    return $blog ? _withDefaultBlogBanner($blog) : null;
 }
 
 function getBlogBySlug(string $slug, bool $onlyPublished = true): ?array {
@@ -302,7 +317,7 @@ function getBlogBySlug(string $slug, bool $onlyPublished = true): ?array {
     $stmt = $db->prepare($sql);
     $stmt->execute([':slug' => $slug]);
     $blog = $stmt->fetch(PDO::FETCH_ASSOC);
-    return $blog ?: null;
+    return $blog ? _withDefaultBlogBanner($blog) : null;
 }
 
 function getRecentBlogs(int $limit = 5, ?int $excludeId = null): array {
@@ -326,7 +341,7 @@ function getRecentBlogs(int $limit = 5, ?int $excludeId = null): array {
     }
     $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
     $stmt->execute();
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    return _withDefaultBlogBanners($stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
 function getRelatedBlogs(int $categoryId, int $limit = 3, ?int $excludeId = null): array {
@@ -362,7 +377,7 @@ function getRelatedBlogs(int $categoryId, int $limit = 3, ?int $excludeId = null
         }
     }
 
-    return $results;
+    return _withDefaultBlogBanners($results);
 }
 
 function incrementBlogViews(int $id): void {
@@ -439,6 +454,9 @@ function saveBlog(array $post, array $files = [], ?int $id = null): array {
     $ogImage = trim((string)($post['og_image'] ?? ''));
     $schemaFaqJson = trim((string)($post['schema_faq_json'] ?? ''));
     $featuredImage = trim((string)($post['featured_image'] ?? ''));
+    if ($featuredImage === '') {
+        $featuredImage = defaultBlogBannerUrl();
+    }
 
     // Handle uploaded featured image if provided
     if (!empty($files['featured_image_file']['name'])) {
