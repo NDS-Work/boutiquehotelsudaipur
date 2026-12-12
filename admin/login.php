@@ -4,7 +4,7 @@ require_once __DIR__ . '/auth.php';
 $returnToOAuth = (($_GET['return'] ?? $_POST['return'] ?? '') === 'oauth');
 
 if (isLoggedIn()) {
-    header('Location: ' . ($returnToOAuth ? '/oauth/authorize' : '/admin/index.php'));
+    header('Location: ' . ($returnToOAuth ? '/oauth/authorize?resume=1' : '/admin/index.php'));
     exit;
 }
 
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['admin_logged_in'] = true;
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-            header('Location: ' . ($returnToOAuth ? '/oauth/authorize' : '/admin/index.php'));
+            header('Location: ' . ($returnToOAuth ? '/oauth/authorize?resume=1' : '/admin/index.php'));
             exit;
         }
         $error = 'Invalid username or password.';

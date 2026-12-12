@@ -366,7 +366,7 @@ final class McpSiteServer {
             return;
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['resume'] ?? '') !== '1') {
             try {
                 $clientId = (string) ($_GET['client_id'] ?? '');
                 $client = self::client($clientId);
