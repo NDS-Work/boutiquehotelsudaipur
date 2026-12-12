@@ -14,8 +14,9 @@ require_once __DIR__ . '/venues-admin.php';
 require_once __DIR__ . '/blogs.php';
 
 final class McpSiteServer {
-    private const PROTOCOL_VERSION = '2025-06-18';
-    private const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26'];
+    private const PROTOCOL_VERSION = '2025-11-25';
+    private const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+    private const TRUSTED_MCP_ORIGINS = ['https://chatgpt.com', 'https://chat.openai.com'];
     private const MAX_REQUEST_BYTES = 12582912;
     private const ACCESS_TOKEN_TTL = 3600;
     private const REFRESH_TOKEN_TTL = 2592000;
@@ -759,11 +760,10 @@ final class McpSiteServer {
                     if (!is_string($params->protocolVersion ?? null)) {
                         throw new InvalidArgumentException('initialize requires protocolVersion.');
                     }
-                    if (!in_array($params->protocolVersion, self::SUPPORTED_PROTOCOL_VERSIONS, true)) {
-                        throw new InvalidArgumentException('The requested MCP protocol version is not supported.');
-                    }
                     $result = [
-                        'protocolVersion' => $params->protocolVersion,
+                        'protocolVersion' => in_array($params->protocolVersion, self::SUPPORTED_PROTOCOL_VERSIONS, true)
+                            ? $params->protocolVersion
+                            : self::PROTOCOL_VERSION,
                         'capabilities' => ['tools' => ['listChanged' => false]],
                         'serverInfo' => ['name' => 'Boutique Hotels Udaipur MCP', 'version' => '1.0.0'],
                     ];
@@ -792,7 +792,11 @@ final class McpSiteServer {
 
     private static function validRequestOrigin(): bool {
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-        return $origin === '' || hash_equals(self::origin(), rtrim($origin, '/'));
+        if ($origin === '') {
+            return true;
+        }
+        $origin = rtrim($origin, '/');
+        return hash_equals(self::origin(), $origin) || in_array($origin, self::TRUSTED_MCP_ORIGINS, true);
     }
 
     private static function authenticateBearer(): ?array {
